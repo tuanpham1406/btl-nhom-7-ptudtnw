@@ -1,0 +1,52 @@
+<?php
+// CLI only. Requires imported schema and config/database.php.
+// Inserts test rows inside a transaction and ALWAYS rolls back; no DDL is run.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require __DIR__ . '/../includes/functions.php';
+require __DIR__ . '/../includes/transaction_repository.php';
+
+function expect(bool $condition, string $message): void
+{
+    if (!$condition) throw new RuntimeException($message);
+}
+
+$pdo = db();
+$pdo->beginTransaction();
+try {
+    // Find an empty month so real sample data does not affect expected totals.
+    $year = null;
+    for ($candidate = 2200; $candidate < 2300; $candidate++) {
+        $statement = $pdo->prepare('SELECT COUNT(*) FROM transactions WHERE date >= ? AND date < ?');
+        $statement->execute([$candidate . '-02-01', $candidate . '-04-01']);
+        if ((int) $statement->fetchColumn() === 0) { $year = $candidate; break; }
+    }
+    expect($year !== null, 'No empty test period found.');
+    $month = $year . '-02';
+    $empty = monthlySummary($pdo, $month);
+    expect((string) $empty['income'] === '0.00', 'Empty-month income must be zero.');
+    $tag = 'test_' . bin2hex(random_bytes(6));
+    $data = ['date' => $month . '-01', 'type' => 'income', 'category' => 'Lương', 'amount' => '1000.25', 'description' => $tag . ' 100%_!'];
+    saveTransaction($pdo, $data);
+    $id = (int) $pdo->lastInsertId();
+    expect(findTransaction($pdo, $id)['amount'] === '1000.25', 'Create/read did not preserve DECIMAL.');
+    $expense = array_replace($data, ['date' => $month . '-28', 'type' => 'expense', 'category' => 'Ăn uống', 'amount' => '100.10']);
+    saveTransaction($pdo, $expense);
+    $expenseId = (int) $pdo->lastInsertId();
+    saveTransaction($pdo, array_replace($data, ['date' => $year . '-03-01', 'amount' => '9999']));
+    $summary = monthlySummary($pdo, $month);
+    expect($summary['income'] === '1000.25' && $summary['expense'] === '100.10' && $summary['balance'] === '900.15', 'Monthly totals or next-month boundary incorrect.');
+    $filters = ['from' => $month . '-01', 'to' => $month . '-28', 'type' => 'expense', 'category' => 'Ăn uống', 'q' => $tag . ' 100%_!'];
+    $rows = findTransactions($pdo, $filters);
+    expect(count($rows) === 1 && (int) $rows[0]['id'] === $expenseId, 'Combined filters or literal wildcard search failed.');
+    saveTransaction($pdo, array_replace($expense, ['amount' => '200.20']), $expenseId);
+    expect(monthlySummary($pdo, $month)['balance'] === '800.05', 'Update did not refresh monthly totals.');
+    deleteTransaction($pdo, $expenseId);
+    expect(findTransaction($pdo, $expenseId) === null, 'Delete failed.');
+    expect(monthlySummary($pdo, $month)['expense'] === '0.00', 'Deleted amount remains in totals.');
+    echo "PASS: CRUD, combined filters, decimal totals and month boundary. Test data rolled back.\n";
+} finally {
+    $pdo->rollBack();
+}

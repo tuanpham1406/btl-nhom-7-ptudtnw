@@ -1,0 +1,47 @@
+<?php
+// Run with: php tests/unit.php. No database or external package is needed.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require __DIR__ . '/../includes/functions.php';
+require __DIR__ . '/../includes/validation.php';
+
+$count = 0;
+function check(bool $condition, string $message): void
+{
+    global $count;
+    if (!$condition) throw new RuntimeException($message);
+    $count++;
+}
+
+$valid = ['date' => '2024-02-29', 'type' => 'income', 'category' => 'Lương', 'amount' => '1000.25', 'description' => 'Thu nhập'];
+check(validateTransaction($valid) === [], 'Valid transaction was rejected.');
+foreach (['0', '-1', '1e3', '1,000', '0.001', '10000000000000', '', 'abc'] as $amount) {
+    check(validateTransaction(array_replace($valid, ['amount' => $amount])) !== [], 'Invalid amount accepted: ' . $amount);
+}
+foreach (['0.01', '9999999999999.99'] as $amount) {
+    check(validateTransaction(array_replace($valid, ['amount' => $amount])) === [], 'Valid amount rejected.');
+}
+foreach (['2023-02-29', '2024-04-31', '2024-2-01', '0999-12-31', '0000-00-00', "2024-01-01\0"] as $date) {
+    check(!validDate($date), 'Invalid date accepted: ' . $date);
+}
+check(validDate('1000-01-01') && validDate('9999-12-31'), 'MySQL DATE boundary rejected.');
+check(validateTransaction(array_replace($valid, ['type' => 'other'])) !== [], 'Invalid type accepted.');
+check(validateTransaction(array_replace($valid, ['category' => ''])) !== [], 'Empty category accepted.');
+check(validateTransaction(array_replace($valid, ['description' => str_repeat('ế', 500)])) === [], '500 Unicode characters rejected.');
+check(validateTransaction(array_replace($valid, ['description' => str_repeat('ế', 501)])) !== [], 'Long Unicode description accepted.');
+check(validateTransaction(array_replace($valid, ['description' => "\xFF"])) !== [], 'Invalid UTF-8 accepted.');
+check(money('1234567.89') === '1.234.567,89 ₫', 'Money lost decimal precision.');
+check(money('-1000.00') === '-1.000 ₫', 'Negative balance formatted incorrectly.');
+check(money('9999999999999.99') === '9.999.999.999.999,99 ₫', 'Large money formatted incorrectly.');
+check(money('0') === '0 ₫', 'Zero formatted incorrectly.');
+$filters = ['from' => '', 'to' => '', 'type' => '', 'category' => '', 'q' => ''];
+check(validateFilters($filters) === [], 'Empty filters rejected.');
+check(validateFilters(array_replace($filters, ['from' => '2026-12-20', 'to' => '2026-12-01'])) !== [], 'Reversed date range accepted.');
+check(validateFilters(array_replace($filters, ['type' => 'unknown'])) !== [], 'Invalid filter type accepted.');
+check(contextQuery(['month' => '2026-12', 'edit' => '1', 'redirect' => 'https://example.com']) === 'month=2026-12', 'Unexpected redirect query field retained.');
+check(textValue(['q' => ['bad']], 'q') === '', 'Array was not rejected.');
+check(e('<script>') === '&lt;script&gt;', 'HTML escaping failed.');
+check(strlen(csrf()) === 64 && csrf() === csrf(), 'CSRF token unstable.');
+echo "PASS: $count checks\n";
