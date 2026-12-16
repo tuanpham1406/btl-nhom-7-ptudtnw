@@ -6,7 +6,7 @@ Trang cần dữ liệu MySQL nên dùng PHP tạo HTML động. `index.php` đi
 
 ## 2. Luồng một request đi qua những thành phần nào?
 
-GET index.php → đọc/validate bộ lọc → kết nối PDO → repository truy vấn → views tạo HTML. POST transaction.php → kiểm tra token/action/input → repository ghi CSDL → redirect 303 → GET trang chính.
+GET index.php → đọc/validate bộ lọc → kết nối PDO → readTransactionPage() trong transaction.php → repository truy vấn → views tạo HTML. POST transaction.php → kiểm tra token/action/input → repository ghi CSDL → redirect 303 → GET trang chính.
 
 ## 3. Tại sao dùng GET để lọc, POST để ghi?
 

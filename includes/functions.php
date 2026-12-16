@@ -25,9 +25,26 @@ function db(): PDO
     return $pdo;
 }
 
+function categoryDetails(): array
+{
+    return [
+        'Lương' => ['type' => 'income', 'icon' => 'briefcase'],
+        'Thưởng' => ['type' => 'income', 'icon' => 'gift'],
+        'Đầu tư' => ['type' => 'income', 'icon' => 'trend'],
+        'Ăn uống' => ['type' => 'expense', 'icon' => 'meal'],
+        'Di chuyển' => ['type' => 'expense', 'icon' => 'car'],
+        'Mua sắm' => ['type' => 'expense', 'icon' => 'bag'],
+        'Nhà ở' => ['type' => 'expense', 'icon' => 'home'],
+        'Sức khỏe' => ['type' => 'expense', 'icon' => 'heart'],
+        'Giáo dục' => ['type' => 'expense', 'icon' => 'book'],
+        'Giải trí' => ['type' => 'expense', 'icon' => 'play'],
+        'Khác' => ['type' => '', 'icon' => 'tag'],
+    ];
+}
+
 function categories(): array
 {
-    return ['Lương', 'Thưởng', 'Đầu tư', 'Ăn uống', 'Di chuyển', 'Mua sắm', 'Nhà ở', 'Sức khỏe', 'Giáo dục', 'Giải trí', 'Khác'];
+    return array_keys(categoryDetails());
 }
 
 function validDate(string $value): bool

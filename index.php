@@ -1,7 +1,5 @@
 <?php
-require __DIR__ . '/includes/functions.php';
-require __DIR__ . '/includes/validation.php';
-require __DIR__ . '/includes/transaction_repository.php';
+require __DIR__ . '/transaction.php';
 
 $errors = $_SESSION['errors'] ?? [];
 $success = $_SESSION['success'] ?? '';
@@ -28,17 +26,15 @@ $income = $expense = $balance = '0.00';
 $connected = false;
 
 try {
-    $pdo = db();
-    $totals = monthlySummary($pdo, $month);
-    $income = $totals['income'];
-    $expense = $totals['expense'];
-    $balance = $totals['balance'];
-    // Invalid filters must not silently broaden the result.
-    if (!$filterErrors) $rows = findTransactions($pdo, $filters);
     $editId = filter_var($_GET['edit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if ($editId && !$hasSavedForm) {
-        $found = findTransaction($pdo, $editId);
-        if ($found) $form = $found;
+    $loadId = $editId && !$hasSavedForm ? $editId : null;
+    $page = readTransactionPage(db(), $month, $filters, $loadId);
+    $rows = $page['rows'];
+    $income = $page['totals']['income'];
+    $expense = $page['totals']['expense'];
+    $balance = $page['totals']['balance'];
+    if ($loadId) {
+        if ($page['record']) $form = $page['record'];
         else $errors[] = 'Không tìm thấy giao dịch cần sửa.';
     }
     $connected = true;

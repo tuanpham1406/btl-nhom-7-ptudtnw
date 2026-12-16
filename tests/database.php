@@ -5,8 +5,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-require __DIR__ . '/../includes/functions.php';
-require __DIR__ . '/../includes/transaction_repository.php';
+require __DIR__ . '/../transaction.php';
 
 function expect(bool $condition, string $message): void
 {
@@ -39,7 +38,12 @@ try {
     $summary = monthlySummary($pdo, $month);
     expect($summary['income'] === '1000.25' && $summary['expense'] === '100.10' && $summary['balance'] === '900.15', 'Monthly totals or next-month boundary incorrect.');
     $filters = ['from' => $month . '-01', 'to' => $month . '-28', 'type' => 'expense', 'category' => 'Ăn uống', 'q' => $tag . ' 100%_!'];
-    $rows = findTransactions($pdo, $filters);
+    $page = readTransactionPage($pdo, $month, $filters, $id);
+    $rows = $page['rows'];
+    expect($page['totals'] === $summary, 'List filters changed monthly totals.');
+    expect((int) $page['record']['id'] === $id, 'Edit record lost when filtered out.');
+    $bad = readTransactionPage($pdo, $month, array_replace($filters, ['from' => $year . '-02-30']), null);
+    expect($bad['rows'] === [] && $bad['record'] === null, 'Invalid filter or missing edit ID mishandled.');
     expect(count($rows) === 1 && (int) $rows[0]['id'] === $expenseId, 'Combined filters or literal wildcard search failed.');
     saveTransaction($pdo, array_replace($expense, ['amount' => '200.20']), $expenseId);
     expect(monthlySummary($pdo, $month)['balance'] === '800.05', 'Update did not refresh monthly totals.');

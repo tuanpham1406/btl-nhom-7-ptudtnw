@@ -25,8 +25,8 @@
             <label for="filter-category">Danh mục</label>
             <select id="filter-category" name="category">
                 <option value="">Tất cả danh mục</option>
-                <?php foreach (categories() as $category): ?>
-                <option value="<?= e($category) ?>" <?= $filters['category'] === $category ? 'selected' : '' ?>>
+                <?php foreach (categoryDetails() as $category => $detail): ?>
+                <option data-icon="<?= e($detail['icon']) ?>" data-type="<?= e($detail['type']) ?>" value="<?= e($category) ?>" <?= $filters['category'] === $category ? 'selected' : '' ?>>
                     <?= e($category) ?>
                 </option>
                 <?php endforeach; ?>

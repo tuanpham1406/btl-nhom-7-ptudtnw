@@ -1,5 +1,17 @@
 # Báo cáo bài 19 — Hệ thống quản lý thu chi cá nhân
 
+**Bài tập lớn môn Phát triển ứng dụng trên nền web**
+
+**Danh sách thành viên Nhóm 7**
+
+| STT | Họ và tên |
+| --- | --- |
+| 1 | Phạm Anh Tuấn |
+| 2 | Trần Thị Lương |
+| 3 | Nguyễn Thị Thu Hương |
+| 4 | Không Minh Sang |
+| 5 | Đào Thị Thu Trang |
+
 ## 1. Mục tiêu và phạm vi
 
 Ứng dụng web giúp một người dùng ghi lại thu nhập, chi tiêu, tìm lại giao dịch và theo dõi tổng thu/chi theo tháng. Triển khai bằng PHP thuần, PDO MySQL, HTML, CSS và JavaScript. Dữ liệu lưu trong MySQL/MariaDB. Ứng dụng chạy localhost, không có đăng nhập hay phân quyền nhiều người dùng.
@@ -21,7 +33,7 @@
 
 ```text
 index.php                          Điều phối trang danh sách/thống kê
-transaction.php                    Nhận POST thêm/sửa/xóa
+transaction.php                    Điều phối đọc, thêm, sửa và xóa giao dịch
 hello.php                          Kiểm tra PHP
 config/
   database.example.php             Cấu hình mẫu
@@ -39,8 +51,9 @@ views/
   transactions/filters.php         Form lọc GET
   transactions/table.php           Bảng và thao tác
 assets/css/style.css               Giao diện và responsive
-assets/js/app.js                   Xác nhận xóa, kiểm tra khoảng ngày
+assets/js/app.js                   Lịch chọn ngày/tháng, xác nhận xóa và kiểm tra khoảng ngày
 database/financedb.sql             SQL tạo CSDL/bảng
+database/submission/financedb.sql  Bản nộp gồm cấu trúc và 18 giao dịch mẫu
 database/seed.sql                  SQL dữ liệu mẫu tùy chọn
 tests/unit.php                    Kiểm tra validate/định dạng, không cần CSDL
 tests/database.php                Kiểm tra tích hợp, rollback dữ liệu thử
@@ -64,9 +77,15 @@ Các file giao diện dùng đuôi `.php` vì cần lặp dữ liệu và chèn 
 - Bộ lọc danh sách độc lập với tháng thống kê. Đổi tháng giữ bộ lọc, sửa/xóa giữ bộ lọc và tháng.
 - Bộ lọc không hợp lệ hiển thị lỗi, không truy vấn danh sách với điều kiện bị bỏ qua.
 
+Hàm `categoryDetails()` khai báo tên, nhóm Thu/Chi và biểu tượng. JavaScript lọc các lựa chọn trong biểu mẫu và bộ lọc. Khi tắt JavaScript, cả 11 danh mục đều hiện. PHP kiểm tra tên theo `categories()` và vẫn chấp nhận các cặp loại và danh mục cũ. Cột `transactions.category` chỉ lưu tên. CSS dùng biểu tượng SVG cùng màu với chữ trong bảng và trình đơn được hỗ trợ. Trình duyệt dùng trình đơn mặc định vẫn hiển thị tên danh mục.
+
+Danh sách dùng toàn bộ chiều rộng. JavaScript đưa biểu mẫu PHP vào `<dialog>` khi trình duyệt hỗ trợ. Khi sửa hoặc khi session có dữ liệu nhập lỗi, trang tự mở hộp thoại. Hộp thoại xóa hiển thị danh mục, ngày và số tiền trước khi gửi POST. Bấm bên ngoài giữ nguyên dữ liệu, còn Esc hoặc Hủy đóng hộp thoại. Khi tắt JavaScript, biểu mẫu nằm trên trang và thao tác xóa không có bước xác nhận.
+
+Giao diện dùng CSS thuần. Trình duyệt hỗ trợ `base-select` hiển thị danh sách lựa chọn theo màu của ứng dụng. Trình duyệt khác dùng danh sách mặc định. Lịch JavaScript cập nhật ô ngày hoặc tháng gốc và phát sự kiện `change` để kiểm tra khoảng ngày. PHP vẫn kiểm tra dữ liệu khi gửi.
+
 ### Bộ xử lý — transaction.php
 
-Chỉ nhận POST. Kiểm tra CSRF và action, kiểm tra ID khi sửa/xóa, validate dữ liệu khi thêm/sửa. Gọi các hàm repository rồi redirect 303 về trang chính. Session lưu thông báo và nội dung form lỗi để người dùng sửa lại. Khi xóa, JavaScript yêu cầu xác nhận trên trình duyệt.
+Khi hiển thị trang, `index.php` gọi `readTransactionPage()` trong `transaction.php` để đọc thống kê, danh sách và giao dịch cần sửa. Các truy vấn SQL nằm trong repository. Khi truy cập trực tiếp, `transaction.php` chỉ nhận POST để thêm, sửa hoặc xóa. Bộ xử lý kiểm tra CSRF và action, kiểm tra ID khi sửa/xóa, validate dữ liệu khi thêm/sửa. Gọi các hàm repository rồi redirect 303 về trang chính. Session lưu thông báo và nội dung form lỗi để người dùng sửa lại. Khi xóa, JavaScript yêu cầu xác nhận trên trình duyệt.
 
 ### Trang kiểm tra — hello.php
 
@@ -121,23 +140,15 @@ Khoảng nửa mở tránh phải tính tháng có 28/29/30/31 ngày và tận d
 - CSRF token kiểm tra request ghi đến từ form có phiên làm việc phù hợp; không thay thế đăng nhập.
 - Lỗi PDO được ghi log, giao diện không in thông tin kết nối hoặc chi tiết SQL.
 
-## 8. Chạy trên localhost
+## 8. Cài đặt và chạy trên localhost
 
-Thực hiện hướng dẫn Windows hoặc macOS trong `README.md`: bật Apache/MySQL, đặt project đúng document root, kiểm tra Hello Finance, import SQL, tạo cấu hình riêng rồi mở trang chính. Không mở file PHP bằng file://.
+Xem [hướng dẫn cài đặt trong README](../README.md#cai-dat) cho Windows và macOS. Máy đã có lối tắt của nhóm dùng [hướng dẫn chạy nhanh](../README.md#chay-nhanh).
 
-Chỉ cài môi trường trên thiết bị được phép. Với máy công ty, tuân thủ chính sách IT; không tự mở truy cập mạng, cài dịch vụ hoặc tắt phần mềm bảo vệ.
+## 9. Trình diễn và kiểm thử
 
-## 9. Kịch bản trình diễn và giới hạn kiểm thử
+Khi bảo vệ, mở Hello Finance để kiểm tra PHP, sau đó [thực hiện một chuỗi giao dịch](../README.md#thuc-hanh). Giải thích vì sao khi lọc riêng khoản chi, tổng thu tháng vẫn giữ nguyên. Đối chiếu số dư với truy vấn ở mục 6 và dữ liệu trong bảng `transactions`.
 
-1. Mở Hello Finance và giải thích khác biệt giữa PHP hoạt động với MySQL hoạt động.
-2. Thêm thu 1.000.000 và chi 250.000 cùng tháng; kiểm tra tổng và số dư 750.000.
-3. Sửa chi thành 300.000; số dư 700.000; tải lại không thêm bản ghi.
-4. Lọc kết hợp ngày/loại/danh mục/từ khóa; kiểm tra giữ bộ lọc sau sửa/xóa.
-5. Thử tiền 0, số âm, ngày không tồn tại và nội dung mô tả chứa thẻ HTML.
-6. Tháng rỗng phải hiện 0; dữ liệu ngày cuối tháng không lọt sang tháng sau.
-7. Hủy rồi xác nhận xóa; thu nhỏ cửa sổ kiểm tra responsive.
-
-Tại thời điểm soạn tài liệu, chưa thực thi PHP/MySQL trên máy phát triển do chưa có PHP và chưa cài thêm phần mềm trên máy công ty. Các bài kiểm tra trong `tests/` cần chạy tại môi trường được phép; chưa được xem là đã đạt. Có thể dùng checklist trong README để ghi kết quả khi chạy trên Windows và macOS.
+[Lệnh kiểm thử, kết quả đã xác minh và giới hạn kiểm thử](../README.md#kiem-thu) được cập nhật tại README.
 
 ## 10. Giới hạn và hướng phát triển
 

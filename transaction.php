@@ -3,6 +3,20 @@ require __DIR__ . '/includes/functions.php';
 require __DIR__ . '/includes/validation.php';
 require __DIR__ . '/includes/transaction_repository.php';
 
+// Read: thống kê, danh sách đã lọc và dữ liệu để sửa.
+function readTransactionPage(PDO $pdo, string $month, array $filters, ?int $editId): array
+{
+    return [
+        'totals' => monthlySummary($pdo, $month),
+        'rows' => validateFilters($filters) ? [] : findTransactions($pdo, $filters),
+        'record' => $editId ? findTransaction($pdo, $editId) : null,
+    ];
+}
+
+// Khi index.php hoặc bài kiểm thử nạp tệp này, chỉ dùng hàm đọc.
+if (realpath($_SERVER['SCRIPT_FILENAME']) !== __FILE__) return;
+
+// Create, Update, Delete: chỉ chấp nhận POST có CSRF hợp lệ.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);

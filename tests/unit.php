@@ -44,4 +44,13 @@ check(contextQuery(['month' => '2026-12', 'edit' => '1', 'redirect' => 'https://
 check(textValue(['q' => ['bad']], 'q') === '', 'Array was not rejected.');
 check(e('<script>') === '&lt;script&gt;', 'HTML escaping failed.');
 check(strlen(csrf()) === 64 && csrf() === csrf(), 'CSRF token unstable.');
+$details = categoryDetails();
+check(array_keys($details) === categories(), 'Category names differ from the validation list.');
+check(array_keys(array_filter($details, fn($item) => $item['type'] === 'income')) === ['Lương', 'Thưởng', 'Đầu tư'], 'Incorrect income group.');
+check(count(array_filter($details, fn($item) => $item['type'] === 'expense')) === 7, 'Incorrect expense group.');
+check($details['Khác']['type'] === '', 'Shared category missing.');
+$icons = array_column($details, 'icon');
+check(count(array_unique($icons)) === 11 && count(preg_grep('/^[a-z]+$/', $icons)) === 11, 'Invalid category icon identifiers.');
+check(validateTransaction(array_replace($valid, ['type' => 'expense'])) === [], 'Legacy category pairing rejected.');
+
 echo "PASS: $count checks\n";

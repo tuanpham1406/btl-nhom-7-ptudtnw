@@ -12,7 +12,7 @@
     </div>
     <div class="stats">
         <article class="stat">
-            <span class="stat-icon green">↙</span>
+            <span class="stat-icon green" aria-hidden="true" data-icon="down"></span>
             <p>Tổng thu</p>
             <strong>
                 <?= $connected ? e(money($income)) : '—' ?>
@@ -20,7 +20,7 @@
             <span class="stat-caption">Thu nhập trong tháng</span>
         </article>
         <article class="stat">
-            <span class="stat-icon red">↗</span>
+            <span class="stat-icon red" aria-hidden="true" data-icon="up"></span>
             <p>Tổng chi</p>
             <strong>
                 <?= $connected ? e(money($expense)) : '—' ?>
@@ -28,7 +28,7 @@
             <span class="stat-caption">Chi tiêu trong tháng</span>
         </article>
         <article class="stat balance">
-            <span class="stat-icon purple">≈</span>
+            <span class="stat-icon purple" aria-hidden="true" data-icon="wallet"></span>
             <p>Số dư tháng</p>
             <strong>
                 <?= $connected ? e(money($balance)) : '—' ?>

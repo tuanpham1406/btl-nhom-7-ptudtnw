@@ -14,6 +14,7 @@
             <?php foreach ($rows as $row): ?>
             <tr>
                 <td>
+                    <span class="category-icon" aria-hidden="true" data-icon="<?= e(categoryDetails()[$row['category']]['icon'] ?? 'tag') ?>"></span>
                     <strong>
                         <?= e($row['category']) ?>
                     </strong>
