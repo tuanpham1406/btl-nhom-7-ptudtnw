@@ -9,7 +9,7 @@
 | 1 | Phạm Anh Tuấn |
 | 2 | Trần Thị Lương |
 | 3 | Nguyễn Thị Thu Hương |
-| 4 | Không Minh Sang |
+| 4 | Khổng Minh Sang |
 | 5 | Đào Thị Thu Trang |
 
 Bài 19 giúp một người ghi lại từng khoản thu, chi và xem số dư theo tháng trên máy cá nhân. Ứng dụng chạy trên localhost, không có đăng nhập. Chỉ dùng trên máy được phép và không mở truy cập từ Internet.
@@ -236,6 +236,17 @@ Chọn một tháng chưa có dữ liệu, bấm **Xem** và đặt ngày giao d
 | Log có `could not find driver` | Bật `pdo_mysql` trong `php.ini` mà Apache đang dùng rồi khởi động lại Apache. |
 | Vừa lưu nhưng không thấy dòng mới | Bấm **Đặt lại**, kiểm tra ngày đã nhập và tháng thống kê. Mở `financedb → transactions → Browse` trong phpMyAdmin để đối chiếu dữ liệu đã lưu. |
 
+## Phân trang lịch sử giao dịch
+
+Danh sách được chia trang ở phía MySQL, mặc định **10 giao dịch/trang**. Chọn **20** hoặc **50** rồi bấm **Áp dụng** để đổi số dòng. Thanh dưới bảng hiển thị khoảng dòng và tổng kết quả, ví dụ “Hiển thị 11–20 trên 35 giao dịch”, cùng nút trước/sau và số trang. Trang hiện tại được tô tím, các khoảng trang xa được rút gọn bằng dấu “…”.
+
+- Chuyển trang giữ tháng thống kê, từ khóa và tất cả bộ lọc; tổng thu/chi tháng không đổi theo trang.
+- Áp dụng bộ lọc hoặc đổi số dòng sẽ về trang 1. Đổi tháng thống kê giữ trang vì bộ lọc danh sách độc lập với tháng.
+- Sửa/xóa giữ trang; nếu trang không còn tồn tại sau khi xóa, hệ thống chuyển về trang cuối hợp lệ.
+- Trang ngoài phạm vi được đưa về trang hợp lệ; giá trị số dòng chỉ nhận 10/20/50.
+- Không có kết quả thì hiện trạng thái rỗng; chỉ có một trang thì không hiện dãy nút chuyển trang.
+- Phân trang là liên kết/form HTML, sử dụng được bằng bàn phím và khi tắt JavaScript.
+
 <a id="kiem-thu"></a>
 ## 5. Kiểm thử và chuẩn bị nộp
 
@@ -266,10 +277,14 @@ find . -name '*.php' -exec "$PHP" -l {} \;
 | Phạm vi | Kết quả |
 | --- | --- |
 | Cú pháp PHP và JavaScript | Các tệp PHP qua `php -l`. `node --check assets/js/app.js` đã đạt. Node.js chỉ cần khi chạy lệnh kiểm tra này. |
-| PHP 8.4.28 | 40 kiểm tra đơn vị đạt |
+| PHP 8.4.28 | 40 kiểm tra đơn vị đạt ở lần kiểm tra trước khi bổ sung phân trang |
 | MariaDB | Đạt kiểm thử thêm, đọc, sửa, xóa, lọc kết hợp, tổng tiền lẻ và ranh giới tháng. Dữ liệu thử đã hoàn tác. |
 | HTTP qua Apache | Hello Finance và trang chính phản hồi, CSS và JavaScript trả HTTP 200 |
 | Chưa xác minh đầy đủ | Thao tác trực tiếp trên trình duyệt, màn hình điện thoại, môi trường WampServer và macOS |
+
+### Kiểm tra bổ sung cho phân trang
+
+Đã bổ sung kiểm tra đơn vị cho số trang/số dòng không hợp lệ, khoảng dòng, trang rỗng, cửa sổ số trang và URL giữ bộ lọc. Bài database bổ sung 21 giao dịch tạm để kiểm tra ba trang, thứ tự ID cùng ngày, không lặp dòng, tổng tháng không đổi, đổi số dòng và xóa trang cuối. Các bài kiểm tra mới chưa chạy trên máy hiện tại vì chưa có PHP; kết quả Windows trong bảng trên là lần kiểm tra trước khi thêm phân trang.
 
 ### Checklist trước khi trình bày
 
@@ -279,6 +294,7 @@ find . -name '*.php' -exec "$PHP" -l {} \;
 - [ ] Thử chọn ngày 29/02/2028, bỏ chọn ngày lọc và đổi tháng thống kê. Thử bàn phím, Esc và nhập ngày khi tắt JavaScript.
 - [ ] Mở form thêm, bấm Lưu khi còn thiếu dữ liệu, đóng rồi mở lại. Các ô phải hết viền đỏ và vẫn báo lỗi khi bấm Lưu lần nữa.
 - [ ] Thử bấm bên ngoài từng hộp thoại, đóng bằng Esc, hủy sửa rồi mở form thêm mới. Kiểm tra số tiền dạng 1e3 bị từ chối.
+- [ ] Thử hơn 20 giao dịch: chuyển trang, lọc khi đang ở trang cuối, đổi 10/20/50 dòng và xóa dòng cuối trang cuối; xác nhận thống kê tháng không đổi theo trang.
 - [ ] Thu hẹp cửa sổ, kiểm tra biểu mẫu và khả năng cuộn ngang bảng giao dịch.
 - [ ] Nộp mã nguồn, SQL, README và [báo cáo](docs/BAO_CAO.md). Loại `config/database.php` khỏi bản nộp, giữ tệp mẫu.
 - [ ] Dùng [câu hỏi bảo vệ](docs/CAU_HOI_BAO_VE.md) để tập giải thích luồng từ biểu mẫu đến CSDL.

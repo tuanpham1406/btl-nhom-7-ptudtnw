@@ -1143,3 +1143,70 @@ html, .table-wrap, dialog, textarea {
     .remove-summary { grid-template-columns: 1fr; }
     .remove-amount { grid-area: auto; }
 }
+
+/* Server-rendered pagination: usable with keyboard and without JavaScript. */
+.pagination-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 20px 22px;
+    border-top: 1px solid #e9edf4;
+    background: #fafbfe;
+}
+.pagination-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+}
+.pagination-summary {
+    margin: 0;
+    font-size: 12px;
+    color: #778397;
+}
+.pagination-summary strong { color: #33435d; font-weight: 650; }
+.page-size-form { display: flex; align-items: center; gap: 8px; }
+.page-size-form label { margin: 0; white-space: nowrap; color: #778397; font-size: 12px; }
+.page-size-form select { width: 65px; padding: 6px 8px; font-size: 12px; border-radius: 8px; }
+.page-size-apply {
+    border: 1px solid #ddd9f3;
+    border-radius: 8px;
+    padding: 6px 10px;
+    background: #fff;
+    color: #6552c9;
+    font-size: 12px;
+    font-weight: 600;
+}
+.page-size-apply:hover { background: #f1edff; }
+.pagination-nav { display: flex; align-items: center; gap: 5px; }
+.page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 7px;
+    border: 1px solid #e2e6f0;
+    border-radius: 9px;
+    background: #fff;
+    color: #68758b;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+.page-link:hover { color: #6552c9; border-color: #bdb1ed; background: #f3f0ff; text-decoration: none; }
+.page-link.is-current { background: #7461df; border-color: #7461df; color: #fff; box-shadow: 0 3px 8px #7461df25; }
+.page-direction { font-size: 22px; font-weight: 400; }
+.page-link.is-disabled { background: #f3f5f9; color: #bec6d3; border-color: #e9edf4; }
+.page-ellipsis { min-width: 20px; text-align: center; color: #929bad; }
+#list-title { scroll-margin-top: 24px; }
+@media (max-width: 600px) {
+    .pagination-footer { padding: 16px; gap: 16px; }
+    .pagination-meta { width: 100%; justify-content: space-between; gap: 10px; }
+    .pagination-nav { width: 100%; justify-content: center; gap: 4px; }
+    .page-link { min-width: 32px; height: 36px; border-radius: 8px; }
+    .pagination-summary { font-size: 11px; }
+}

@@ -1,4 +1,5 @@
 <form method="get" class="filters">
+    <input type="hidden" name="per_page" value="<?= $perPage ?>">
     <input type="hidden" name="month" value="<?= e($month) ?>">
     <div class="search-field">
         <label for="q">Tìm kiếm</label>
@@ -35,6 +36,6 @@
     </div>
     <div class="filter-actions">
         <button class="button" type="submit">Lọc giao dịch</button>
-        <a href="index.php?month=<?= e($month) ?>">Đặt lại</a>
+        <a href="index.php?month=<?= e($month) ?>&amp;per_page=<?= $perPage ?>">Đặt lại</a>
     </div>
 </form>

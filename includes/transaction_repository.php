@@ -17,7 +17,7 @@ function monthlySummary(PDO $pdo, string $month): array
     return $statement->fetch();
 }
 
-function findTransactions(PDO $pdo, array $filters): array
+function transactionConditions(array $filters): array
 {
     $where = [];
     $params = [];
@@ -40,9 +40,26 @@ function findTransactions(PDO $pdo, array $filters): array
         $params[] = $search;
         $params[] = $search;
     }
-    $statement = $pdo->prepare('SELECT * FROM transactions'
-        . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY date DESC, id DESC');
+    return [$where ? ' WHERE ' . implode(' AND ', $where) : '', $params];
+}
+
+function countTransactions(PDO $pdo, array $filters): int
+{
+    [$where, $params] = transactionConditions($filters);
+    $statement = $pdo->prepare('SELECT COUNT(*) FROM transactions' . $where);
     $statement->execute($params);
+    return (int) $statement->fetchColumn();
+}
+
+function findTransactions(PDO $pdo, array $filters, int $limit = 10, int $offset = 0): array
+{
+    [$where, $params] = transactionConditions($filters);
+    $statement = $pdo->prepare('SELECT * FROM transactions' . $where
+        . ' ORDER BY date DESC, id DESC LIMIT ? OFFSET ?');
+    foreach ($params as $index => $value) $statement->bindValue($index + 1, $value, PDO::PARAM_STR);
+    $statement->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
+    $statement->bindValue(count($params) + 2, $offset, PDO::PARAM_INT);
+    $statement->execute();
     return $statement->fetchAll();
 }
 

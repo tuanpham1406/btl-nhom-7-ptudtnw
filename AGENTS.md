@@ -34,6 +34,7 @@ config/database.example.php         Mẫu kết nối
 config/database.php                 Cấu hình riêng, người chạy tạo, Git bỏ qua
 includes/functions.php              Session, PDO, escape HTML, ngày, tiền, CSRF, redirect
 includes/validation.php             Validate giao dịch, bộ lọc, chuẩn hóa query context
+includes/pagination.php             Chuẩn hóa trang, khoảng dòng, URL và dãy số trang
 includes/transaction_repository.php Truy vấn CRUD, tìm kiếm và thống kê
 views/layout/                       Header/footer
 views/transactions/                 Bố cục, form, bộ lọc, bảng, thống kê
@@ -86,7 +87,10 @@ Charset utf8mb4, engine InnoDB; có index `(date, type)` và `category`.
 - Lọc ngày bao gồm cả hai đầu; kết hợp điều kiện bằng AND, tìm từ khóa trong mô tả hoặc danh mục.
 - Ký tự %, _ và ! trong từ khóa được escape để tìm theo nghĩa văn bản.
 - Bộ lọc không hợp lệ báo lỗi và không lấy danh sách với điều kiện bị bỏ qua.
-- Danh sách sắp date DESC, id DESC; chưa có phân trang.
+- Danh sách sắp date DESC, id DESC; phân trang server-side mặc định 10 dòng, cho phép 20/50.
+- COUNT(*) và danh sách dùng chung transactionConditions(); LIMIT/OFFSET bind kiểu INT.
+- Đổi bộ lọc hoặc số dòng về trang 1; đổi tháng giữ trang. Sửa/xóa giữ page/per_page trong return_query; trang ngoài phạm vi được giới hạn về trang cuối hợp lệ.
+- Phân trang không thay đổi tổng tháng; trạng thái rỗng không hiện dãy số trang. View pagination.php có aria-current và không phụ thuộc JavaScript.
 - Xác nhận xóa dùng JavaScript. Khi JavaScript tắt, xác nhận không chạy; validate và CRUD phía PHP vẫn hoạt động.
 - Bảng giao dịch được cuộn ngang trên màn hình hẹp. Biểu đồ dùng HTML/CSS, không tải thư viện bên ngoài.
 
@@ -142,3 +146,7 @@ Tại thời điểm tạo hướng dẫn này:
 - Chưa xác nhận chạy thực tế trên cả Windows và macOS. Có hướng dẫn cho hai hệ điều hành không đồng nghĩa đã kiểm thử cả hai.
 
 Ưu tiên tiếp theo là xác minh PHP/MySQL và giao diện trên môi trường được phép, sửa lỗi nếu tìm thấy rồi cập nhật trạng thái kiểm thử. Không tuyên bố test đạt hoặc ứng dụng đã sẵn sàng nộp chỉ vì có sẵn file test/tài liệu. Khi báo cáo kết quả, tách rõ kiểm tra tĩnh, chạy PHP, kiểm thử CSDL và kiểm thử trình duyệt.
+
+### Cập nhật phân trang
+
+Đã bổ sung `includes/pagination.php`, `views/transactions/pagination.php`, kiểm tra đơn vị và tích hợp cho phân trang. Các bài kiểm tra PHP mới chưa chạy trên máy hiện tại do chưa có PHP. README có kết quả kiểm thử Windows trước thay đổi này; không coi đó là kết quả kiểm thử phân trang. Báo cáo PDF đã bỏ hai phần “Giới hạn kiểm thử” và “Kết luận” theo yêu cầu người dùng, thay bằng mô tả phân trang.

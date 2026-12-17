@@ -32,12 +32,13 @@
                 <div class="section-heading">
                     <h2 id="list-title">Lịch sử giao dịch</h2>
                     <span class="count">
-                        <?= count($rows) ?> giao dịch</span>
+                        <?= $pagination['total'] ?> giao dịch</span>
                 </div>
                 <p class="muted">Danh sách theo bộ lọc, độc lập với thống kê tháng.</p>
             </div>
             <?php require __DIR__ . '/filters.php'; ?>
             <?php require __DIR__ . '/table.php'; ?>
+            <?php require __DIR__ . '/pagination.php'; ?>
         </section>
     </div>
     <?php require __DIR__ . '/../layout/footer.php'; ?>

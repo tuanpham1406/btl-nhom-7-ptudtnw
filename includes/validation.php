@@ -43,5 +43,9 @@ function contextQuery(array $input): string
         $value = textValue($input, $key);
         if ($value !== '' && strlen($value) <= 2000) $context[$key] = $value;
     }
+    if (isset($input['page']) && is_string($input['page']) && filter_var($input['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+        $context['page'] = $input['page'];
+    }
+    if (isset($input['per_page']) && in_array($input['per_page'], ['10', '20', '50'], true)) $context['per_page'] = $input['per_page'];
     return http_build_query($context);
 }

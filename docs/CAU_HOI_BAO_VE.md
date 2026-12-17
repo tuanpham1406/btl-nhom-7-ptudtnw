@@ -79,3 +79,15 @@ Hello Finance chỉ chứng minh PHP. Cần tiếp tục import SQL, thêm giao 
 ## 20. Bản này có nhiều người dùng được không?
 
 Chưa. Không có users/user_id, đăng nhập hay phân quyền. Muốn mở rộng phải thiết kế chủ sở hữu giao dịch và kiểm tra quyền ở mọi truy vấn; không chỉ ẩn nút trên giao diện.
+
+## 21. Phân trang được tính như thế nào?
+
+COUNT(*) đếm tổng giao dịch sau lọc. Số trang là ceil(tổng / số dòng). Giới hạn trang từ 1 đến trang cuối; offset = (trang - 1) × số dòng. LIMIT/OFFSET được bind kiểu số nguyên; số dòng chỉ nhận 10/20/50. Sắp date DESC, id DESC để các dòng cùng ngày vẫn có thứ tự xác định.
+
+## 22. Chuyển trang có làm thay đổi tổng thu/chi không?
+
+Không. Truy vấn tổng tháng độc lập với truy vấn danh sách. Bộ đếm và danh sách dùng cùng điều kiện lọc; thống kê tháng chỉ dùng khoảng ngày của tháng.
+
+## 23. Xóa dòng duy nhất ở trang cuối thì sao?
+
+Redirect giữ số trang cũ; khi đọc lại, hệ thống đếm tổng mới và giới hạn về trang cuối hợp lệ. Danh sách không bị kẹt ở trang rỗng. Áp dụng bộ lọc hoặc đổi số dòng chủ động về trang 1.

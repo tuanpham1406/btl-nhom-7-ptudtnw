@@ -1,14 +1,18 @@
 <?php
 require __DIR__ . '/includes/functions.php';
 require __DIR__ . '/includes/validation.php';
+require __DIR__ . '/includes/pagination.php';
 require __DIR__ . '/includes/transaction_repository.php';
 
 // Read: thống kê, danh sách đã lọc và dữ liệu để sửa.
-function readTransactionPage(PDO $pdo, string $month, array $filters, ?int $editId): array
+function readTransactionPage(PDO $pdo, string $month, array $filters, ?int $editId, int $requestedPage = 1, int $perPage = 10): array
 {
+    $valid = !validateFilters($filters);
+    $pagination = paginationState($valid ? countTransactions($pdo, $filters) : 0, $requestedPage, $perPage);
     return [
+        'pagination' => $pagination,
         'totals' => monthlySummary($pdo, $month),
-        'rows' => validateFilters($filters) ? [] : findTransactions($pdo, $filters),
+        'rows' => $valid ? findTransactions($pdo, $filters, $perPage, $pagination['offset']) : [],
         'record' => $editId ? findTransaction($pdo, $editId) : null,
     ];
 }

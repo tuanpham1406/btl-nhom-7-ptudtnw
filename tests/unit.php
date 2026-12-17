@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../includes/functions.php';
 require __DIR__ . '/../includes/validation.php';
+require __DIR__ . '/../includes/pagination.php';
 
 $count = 0;
 function check(bool $condition, string $message): void
@@ -53,4 +54,17 @@ $icons = array_column($details, 'icon');
 check(count(array_unique($icons)) === 11 && count(preg_grep('/^[a-z]+$/', $icons)) === 11, 'Invalid category icon identifiers.');
 check(validateTransaction(array_replace($valid, ['type' => 'expense'])) === [], 'Legacy category pairing rejected.');
 
+check(requestedPage('3') === 3 && requestedPage('-1') === 1 && requestedPage(['3']) === 1, 'Page input normalization failed.');
+check(requestedPageSize('50') === 50 && requestedPageSize('10000') === 10, 'Page size whitelist failed.');
+$state = paginationState(21, 999, 10);
+check($state['page'] === 3 && $state['offset'] === 20 && $state['from'] === 21 && $state['to'] === 21, 'Out-of-range page was not clamped.');
+$state = paginationState(20, 3, 10);
+check($state['page'] === 2 && $state['from'] === 11 && $state['to'] === 20, 'Last-row deletion did not clamp page.');
+$state = paginationState(0, 9, 10);
+check($state['page'] === 1 && $state['from'] === 0 && $state['to'] === 0, 'Empty pagination incorrect.');
+check(paginationItems(5, 10) === [1, null, 4, 5, 6, null, 10], 'Page window incorrect.');
+check(paginationItems(1, 1) === [1], 'Single page window incorrect.');
+$url = paginationUrl('month=2026-12&type=income&per_page=20&page=1', 3);
+check(strpos($url, 'type=income') !== false && strpos($url, 'per_page=20') !== false && strpos($url, 'page=3') !== false, 'Pagination lost filters.');
+check(contextQuery(['page' => '-1', 'per_page' => '999']) === '', 'Invalid pagination context retained.');
 echo "PASS: $count checks\n";

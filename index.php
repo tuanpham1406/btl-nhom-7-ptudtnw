@@ -19,8 +19,9 @@ $filters = [];
 foreach (['from', 'to', 'type', 'category', 'q'] as $key) $filters[$key] = textValue($_GET, $key);
 $filterErrors = validateFilters($filters);
 $errors = array_merge($errors, $filterErrors);
-$returnQuery = contextQuery(['month' => $month] + $filters);
-$returnUrl = 'index.php?' . $returnQuery;
+$pageNumber = requestedPage($_GET['page'] ?? null);
+$perPage = requestedPageSize($_GET['per_page'] ?? null);
+$pagination = paginationState(0, 1, $perPage);
 $rows = [];
 $income = $expense = $balance = '0.00';
 $connected = false;
@@ -28,7 +29,8 @@ $connected = false;
 try {
     $editId = filter_var($_GET['edit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $loadId = $editId && !$hasSavedForm ? $editId : null;
-    $page = readTransactionPage(db(), $month, $filters, $loadId);
+    $page = readTransactionPage(db(), $month, $filters, $loadId, $pageNumber, $perPage);
+    $pagination = $page['pagination'];
     $rows = $page['rows'];
     $income = $page['totals']['income'];
     $expense = $page['totals']['expense'];
@@ -43,6 +45,8 @@ try {
     $errors[] = 'Chưa kết nối được CSDL. Hãy bật MySQL, import database/financedb.sql và kiểm tra cấu hình trong config/database.php.';
 }
 
+$returnQuery = contextQuery(['month' => $month, 'page' => (string) $pagination['page'], 'per_page' => (string) $perPage] + $filters);
+$returnUrl = 'index.php?' . $returnQuery;
 $editing = !empty($form['id']);
 $maxTotal = max((float) $income, (float) $expense, 1);
 require __DIR__ . '/views/transactions/index.php';

@@ -2,6 +2,8 @@
     <div class="section-heading">
         <h2 id="overview-title">Tổng quan tháng</h2>
         <form method="get" class="month-form">
+            <input type="hidden" name="page" value="<?= $pagination['page'] ?>">
+            <input type="hidden" name="per_page" value="<?= $perPage ?>">
             <label for="month">Tháng thống kê</label>
             <?php foreach ($filters as $key => $value): ?>
             <input type="hidden" name="<?= e($key) ?>" value="<?= e($value) ?>">
